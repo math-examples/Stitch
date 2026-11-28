@@ -1,16 +1,136 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome</title>
-  <style>
-    body { font-family: system-ui; max-width: 800px; margin: 4rem auto; padding: 0 2rem; }
-    h1 { color: #0969da; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+<link rel="manifest" href="manifest.webmanifest" />
+
+<!-- Apple PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Stitch" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+<!-- iOS splash screen colors -->
+<meta name="theme-color" content="#000000" />
+<meta name="msapplication-TileColor" content="#000000" />
+<!-- Open Graph / iMessage / WhatsApp / Telegram -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Stitch — Stitch & Combine Photos" />
+<meta property="og:description" content="Combine photos, screenshots, or documents into one beautiful image. Free, private, no upload required." />
+<meta property="og:image" content="https://math-examples.github.io/Stitch/og-image.png" />
+<meta property="og:url" content="https://math-examples.github.io/Stitch/" />
+
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Stitch — Stitch & Combine Photos" />
+<meta name="twitter:description" content="Combine photos, screenshots, or documents into one beautiful image. Free, private, no upload required." />
+<meta name="twitter:image" content="https://math-examples.github.io/Stitch/og-image.png" />
+
+<title>Stitch</title>
+<link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <h1>🚀 Site is live</h1>
-  <p>Push changes to this branch and GitHub Pages updates automatically.</p>
+
+<div class="app">
+
+  <header class="navbar">
+    <div class="nav-title">Stitch</div>
+    <button class="nav-action" id="resetBtn">Reset</button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-icon">🖼</div>
+    <h1>Stitch & Combine</h1>
+    <p>Combine photos, screenshots, or documents into one image.</p>
+  </section>
+
+  <section class="card">
+    <label class="file-button">
+      Choose Photos
+      <input type="file" id="fileInput" accept="image/*" multiple />
+    </label>
+
+    <div class="image-list" id="imageList"></div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <span>Layout</span>
+      <select id="layout">
+        <option value="grid">Grid</option>
+        <option value="horizontal">Horizontal</option>
+        <option value="vertical">Vertical</option>
+        <option value="story">📱 Story / TikTok</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <span>Screenshot Stitch</span>
+      <label class="switch">
+        <input type="checkbox" id="stitchMode" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="row">
+      <span>Format</span>
+      <select id="format">
+        <option value="image/png">PNG</option>
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/webp">WebP</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <span>Quality</span>
+      <input type="range" id="quality" min="0.5" max="1" step="0.05" value="0.9" />
+    </div>
+
+    <div class="row">
+      <span>Gap</span>
+      <input type="number" id="gap" value="12" min="0" />
+    </div>
+
+    <div class="row">
+      <span>Background</span>
+      <input type="color" id="bgColor" value="#000000" />
+    </div>
+
+    <div class="row">
+      <span>Max Width</span>
+      <input type="number" id="maxWidth" value="2000" min="500" />
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <span>Watermark</span>
+      <input type="text" id="watermark" placeholder="Optional text" />
+    </div>
+  </section>
+
+  <button class="primary-button" id="combineBtn">Combine Images</button>
+
+  <div id="progressWrap" class="progress-wrap hidden">
+    <div class="spinner"></div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-text" id="progressText">Processing...</div>
+  </div>
+
+  <div id="preview"></div>
+
+  <!-- Auto-update banner -->
+  <div id="updateBanner" class="update-banner hidden">
+    <span>🆕 A new version of Stitch is available</span>
+    <button id="updateBtn">Update</button>
+  </div>
+
+</div>
+
+<script src="script.js"></script>
 </body>
 </html>

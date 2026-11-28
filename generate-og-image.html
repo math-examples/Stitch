@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Generate OG Image — Stitch</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #f2f2f7;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui;
+    gap: 20px;
+    padding: 20px;
+  }
+
+  canvas {
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    max-width: 100%;
+    height: auto;
+  }
+
+  button {
+    background: #007aff;
+    color: #fff;
+    border: none;
+    padding: 16px 40px;
+    border-radius: 16px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button:active {
+    opacity: 0.8;
+  }
+
+  p {
+    color: #8e8e93;
+    font-size: 14px;
+    text-align: center;
+    max-width: 500px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas" width="1200" height="630"></canvas>
+<button id="download">Download OG Image</button>
+<p>
+  Save the downloaded file as <strong>og-image.png</strong> and place it in your
+  repository root. Then add the Open Graph meta tags to your
+  <code>index.html</code> <code>&lt;head&gt;</code>.
+</p>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+// ── Background gradient (pink → rose → lavender, matches app icon)
+const gradient = ctx.createLinearGradient(0, 0, 1200, 630);
+gradient.addColorStop(0, "#FFB6D9");
+gradient.addColorStop(0.5, "#FF8FB8");
+gradient.addColorStop(1, "#C9B6FF");
+ctx.fillStyle = gradient;
+ctx.fillRect(0, 0, 1200, 630);
+
+// ── Subtle inner glow
+ctx.fillStyle = "rgba(255,255,255,0.12)";
+ctx.fillRect(0, 0, 1200, 630);
+
+// ── ✨ Sparkle decorations
+function sparkle(x, y, size) {
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.beginPath();
+  ctx.arc(x, y, size, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+sparkle(180, 140, 5);
+sparkle(1020, 120, 4);
+sparkle(1080, 500, 6);
+sparkle(140, 500, 4);
+sparkle(600, 80, 3);
+sparkle(600, 560, 3);
+
+// ── Glass photo frames (two overlapping, matching app icon)
+function drawFrame(x, y, w, h, rotation, alpha) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.globalAlpha = alpha;
+
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  roundRect(ctx, -w/2 + 8, -h/2 + 10, w, h, 22);
+  ctx.fill();
+
+  // Glass background
+  const glass = ctx.createLinearGradient(-w/2, -h/2, w/2, h/2);
+  glass.addColorStop(0, "rgba(255,255,255,0.85)");
+  glass.addColorStop(1, "rgba(255,255,255,0.55)");
+  ctx.fillStyle = glass;
+  roundRect(ctx, -w/2, -h/2, w, h, 22);
+  ctx.fill();
+
+  // White border
+  ctx.strokeStyle = "rgba(255,255,255,0.9)";
+  ctx.lineWidth = 3;
+  roundRect(ctx, -w/2, -h/2, w, h, 22);
+  ctx.stroke();
+
+  // Inner photo hint (gradient block)
+  const inner = ctx.createLinearGradient(-w/2 + 20, -h/2 + 20, w/2 - 20, h/2 - 20);
+  inner.addColorStop(0, "rgba(255,182,217,0.5)");
+  inner.addColorStop(1, "rgba(201,182,255,0.5)");
+  ctx.fillStyle = inner;
+  roundRect(ctx, -w/2 + 20, -h/2 + 20, w - 40, h - 40, 14);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+drawFrame(600, 315, 320, 420, -0.08, 1);
+drawFrame(600, 315, 320, 420, 0.08, 0.95);
+
+// ── App name
+ctx.textAlign = "center";
+ctx.fillStyle = "#1c1c1e";
+ctx.font = "800 88px -apple-system, BlinkMacSystemFont, sans-serif";
+ctx.fillText("Stitch", 600, 470);
+
+// ── Tagline
+ctx.font = "500 32px -apple-system, BlinkMacSystemFont, sans-serif";
+ctx.fillStyle = "rgba(28,28,30,0.75)";
+ctx.fillText("Stitch & Combine Photos", 600, 518);
+
+// ── Bottom badge
+ctx.font = "500 22px -apple-system, BlinkMacSystemFont, sans-serif";
+ctx.fillStyle = "rgba(28,28,30,0.55)";
+ctx.fillText("Free · Private · No Upload Required", 600, 560);
+
+// ── Download
+document.getElementById("download").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.download = "og-image.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+});
+</script>
+</body>
+</html>
