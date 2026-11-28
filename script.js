@@ -122,9 +122,19 @@ function loadImage(file) {
   });
 }
 
-// ─── Drag & Drop Reorder ──────────────────────────────────────────
+let dragSrc = null;
+let tapSelectIndex = null; // for mobile tap-to-move
+
 function renderList() {
   imageList.innerHTML = "";
+
+  if (images.length > 1) {
+    const hint = document.createElement("p");
+    hint.className = "reorder-hint";
+    hint.textContent = "Drag to reorder · first image is on top";
+    imageList.parentNode.insertBefore(hint, imageList.nextSibling);
+  }
+
   images.forEach((img, index) => {
     const div = document.createElement("div");
     div.className = "image-item";
@@ -132,30 +142,65 @@ function renderList() {
     div.dataset.index = index;
 
     div.innerHTML = `
-      <img src="${img.src}" />
+      <img src="${img.src}" alt="Image ${index + 1}" />
+      <div class="image-order">${index + 1}</div>
+      <div class="image-handle">☰</div>
       <div class="remove">×</div>
     `;
 
-    div.querySelector(".remove").onclick = () => {
+    // Remove button
+    div.querySelector(".remove").onclick = (e) => {
+      e.stopPropagation();
       images.splice(index, 1);
       renderList();
     };
 
+    // ── Desktop drag events ──
     div.addEventListener("dragstart", dragStart);
     div.addEventListener("dragover", dragOver);
+    div.addEventListener("dragleave", dragLeave);
     div.addEventListener("drop", drop);
+    div.addEventListener("dragend", dragEnd);
+
+    // ── Mobile tap-to-move ──
+    div.addEventListener("click", (e) => {
+      // Ignore if clicking remove button
+      if (e.target.classList.contains("remove")) return;
+
+      if (tapSelectIndex === null) {
+        // First tap — select this image
+        tapSelectIndex = index;
+        div.classList.add("tap-select");
+      } else if (tapSelectIndex === index) {
+        // Tap same image — cancel
+        tapSelectIndex = null;
+        div.classList.remove("tap-select");
+      } else {
+        // Second tap — move selected to this position
+        const moved = images.splice(tapSelectIndex, 1)[0];
+        images.splice(index, 0, moved);
+        tapSelectIndex = null;
+        renderList();
+        haptic();
+      }
+    });
 
     imageList.appendChild(div);
   });
 }
 
-let dragSrc = null;
-
-function dragStart() { dragSrc = +this.dataset.index; }
+function dragStart() {
+  dragSrc = +this.dataset.index;
+  this.classList.add("is-dragging");
+}
 
 function dragOver(e) {
   e.preventDefault();
   this.classList.add("drag-over");
+}
+
+function dragLeave() {
+  this.classList.remove("drag-over");
 }
 
 function drop(e) {
@@ -166,8 +211,13 @@ function drop(e) {
 
   const moved = images.splice(dragSrc, 1)[0];
   images.splice(target, 0, moved);
+  tapSelectIndex = null;
   renderList();
   haptic();
+}
+
+function dragEnd() {
+  this.classList.remove("is-dragging");
 }
 
 // ─── Build preview (fast, main thread) ───────────────────────────
