@@ -1,4 +1,4 @@
-const CACHE_NAME = "stitch-v2";
+const CACHE_NAME = "stitch-v3";
 const ASSETS = [
   "./",
   "./index.html",
