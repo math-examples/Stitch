@@ -36,6 +36,7 @@ reorderHint: "Drag to reorder · first image is on top",
 updateTitle: "🆕 A new version of Stitch is available",
 updateBtn: "Update",
 toastShareCancelled: "Share cancelled",
+toastTooManyStory: "Too many images for Story layout. Try Vertical layout instead.",
 },
 zh: {
 navTitle: "拼图",
@@ -73,6 +74,7 @@ reorderHint: "拖拽重新排序 · 第一张图片在最上方",
 updateTitle: "🆕 拼图有新版本可用",
 updateBtn: "更新",
 toastShareCancelled: "已取消分享",
+toastTooManyStory: "故事布局图片过多，请尝试纵向布局。",
 },
 };
 const isChinese = navigator.language?.toLowerCase().startsWith("zh");
@@ -217,6 +219,7 @@ await nextFrame();
 await sleep(60);
 try {
 const canvas = buildPreviewCanvas();
+if (!canvas) return; // safety check returned null
 showProgress(100, t.done);
 preview.innerHTML = "";
 preview.appendChild(canvas);
@@ -429,24 +432,31 @@ return canvas;
 }
 
 function buildStoryPreview(g, bg, wm, maxW = 1080) {
+const STORY_W = Math.min(maxW, 1080);
 const scaled = images.map((img) => {
-let w = maxW;
-let h = Math.round((img.height * maxW) / img.width);
+let w = STORY_W;
+let h = Math.round((img.height * STORY_W) / img.width);
 return { img, w, h };
 });
 const totalH = scaled.reduce((sum, s) => sum + s.h, 0) + g * (scaled.length - 1);
+const MAX_CANVAS = 30000;
+if (totalH > MAX_CANVAS) {
+showToast(t.toastTooManyStory);
+return null;
+}
+const height = Math.max(totalH, 1920);
 const canvas = document.createElement("canvas");
-canvas.width = maxW;
-canvas.height = 1920;
+canvas.width = STORY_W;
+canvas.height = height;
 const ctx = canvas.getContext("2d");
 ctx.fillStyle = bg;
-ctx.fillRect(0, 0, maxW, 1920);
-let y = Math.max(0, (1920 - totalH) / 2);
+ctx.fillRect(0, 0, STORY_W, height);
+let y = Math.max(0, (height - totalH) / 2);
 for (const { img, w, h } of scaled) {
 ctx.drawImage(img, 0, y, w, h);
 y += h + g;
 }
-drawWatermark(ctx, maxW, 1920, wm);
+drawWatermark(ctx, STORY_W, height, wm);
 return canvas;
 }
 
@@ -469,16 +479,13 @@ btn.textContent = t.saving;
 showProgress(0, t.processing);
 try {
 showProgress(20, t.preparingImages);
-// ✅ createImageBitmap is non-blocking (browser decodes off main thread)
 const bitmaps = await Promise.all(
 images.map((img) => createImageBitmap(img))
 );
-// ✅ pass previewCanvas so layout matches preview exactly
 const layoutData = buildLayoutData(previewCanvas);
 layoutData.watermark = watermark.value.trim();
 layoutData.bg = bgColor.value;
 showProgress(40, t.encoding);
-// ✅ encode in Worker — truly off-thread, UI never freezes
 const blob = await encodeInWorker(bitmaps, layoutData);
 showProgress(90, t.savingText);
 if (isIOS() && navigator.share && blob) {
@@ -490,7 +497,6 @@ bitmaps.forEach((b) => b.close?.());
 haptic();
 } catch (err) {
 console.error("Off-thread failed, falling back:", err);
-// ✅ Only falls back to main thread if Worker truly fails
 fallbackDownload(previewCanvas, btn);
 return;
 } finally {
@@ -502,7 +508,6 @@ btn.textContent = t.save;
 preview.appendChild(btn);
 }
 
-// ✅ FIX: restore previewCanvas passthrough so layout matches preview
 function buildLayoutData(previewCanvas) {
 const g = +gapInput.value || 0;
 const maxW = +maxWidthInput.value || 2000;
@@ -577,19 +582,26 @@ return { width, height, items };
 }
 
 function buildStoryLayoutData(g, maxW, previewCanvas) {
+const STORY_W = Math.min(maxW, 1080);
 const scaled = images.map((img) => {
-let w = maxW;
-let h = Math.round((img.height * maxW) / img.width);
+let w = STORY_W;
+let h = Math.round((img.height * STORY_W) / img.width);
 return { img, w, h };
 });
 const totalH = scaled.reduce((sum, s) => sum + s.h, 0) + g * (scaled.length - 1);
-let y = Math.max(0, (1920 - totalH) / 2);
+const MAX_CANVAS = 30000;
+if (totalH > MAX_CANVAS) {
+showToast(t.toastTooManyStory);
+return null;
+}
+const height = Math.max(totalH, 1920);
+let y = Math.max(0, (height - totalH) / 2);
 const items = scaled.map(({ img, w, h }, i) => {
 const pos = { index: i, x: 0, y, w, h };
 y += h + g;
 return pos;
 });
-return { width: maxW, height: 1920, items };
+return { width: STORY_W, height, items };
 }
 
 function encodeInWorker(bitmaps, layoutData) {
